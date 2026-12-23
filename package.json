@@ -1,0 +1,43 @@
+{
+  "name": "@zuvosign/sdk",
+  "version": "0.2.0",
+  "description": "The official ZuvoSign client for Node.js: send documents for signature, follow them with webhooks, download signed files and verify signed PDFs. Includes the zuvosign command line tool.",
+  "license": "MIT",
+  "author": "ZuvoSign <hello@zuvosign.com>",
+  "homepage": "https://zuvosign.com/developers/docs",
+  "bugs": "https://zuvosign.com/contact",
+  "repository": { "type": "git", "url": "git+https://github.com/zuvosign/zuvosign-node.git" },
+  "keywords": ["zuvosign", "esignature", "e-signature", "electronic signature", "sign", "pdf", "webhooks", "api", "sdk"],
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "import": { "types": "./dist/esm/index.d.ts", "default": "./dist/esm/index.js" },
+      "require": { "types": "./dist/cjs/index.d.ts", "default": "./dist/cjs/index.js" }
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": { "zuvosign": "bin/zuvosign.mjs" },
+  "files": ["dist", "bin", "README.md", "LICENSE", "SECURITY.md", "CHANGELOG.md"],
+  "sideEffects": false,
+  "engines": { "node": ">=18.17" },
+  "publishConfig": { "access": "public", "provenance": true },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "generate:check": "node scripts/generate.mjs --check",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/after-build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs test/*.test.cjs",
+    "test:integration": "npm run build && node --test test/integration.test.mjs",
+    "build:binary": "npm run build && node scripts/build-binary.mjs",
+    "prepublishOnly": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "postject": "1.0.0-alpha.6",
+    "typescript": "5.9.3"
+  }
+}
