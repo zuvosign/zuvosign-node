@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Writes the Homebrew formula and the winget manifests of the `zuvosign` command for one release, from the release's
- * checksums. The release workflow (binaries.yml) runs it after the binaries are built, so
+ * Writes the Homebrew formula, the winget manifests and the Chocolatey package source of the `zuvosign` command for one
+ * release, from the release's checksums. The release workflow (binaries.yml) runs it after the binaries are built, so
  * every checksum comes from the files people will download.
  *
  *   node scripts/packages.mjs --version 0.2.0 --sums SHA256SUMS --date 2026-12-23 --out packages
@@ -9,6 +9,7 @@
  * --repo owner/name (default zuvosign/zuvosign-node) is where the release files are downloaded from.
  * Writes  packages/Formula/zuvosign.rb
  *         packages/winget/manifests/z/ZuvoSign/CLI/<version>/ZuvoSign.CLI{,.installer,.locale.en-US}.yaml
+ *         packages/chocolatey/zuvosign/zuvosign.nuspec and tools/chocolateyInstall.ps1 (23 Dec 2026)
  * The same input always gives the same bytes.
  */
 import fs from "node:fs";
@@ -133,6 +134,67 @@ ManifestVersion: ${WINGET_SCHEMA}
   };
 }
 
+const xml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/**
+ * The Chocolatey community package (23 Dec 2026): the same win-x64 program winget installs, downloaded from the
+ * release and checked against its SHA-256 by the install script (Chocolatey's moderation rule CPMR0073). The program is
+ * not put inside the package, so the package needs no VERIFICATION.txt. Chocolatey makes the `zuvosign` command
+ * (a shim) for the program in the package folder, and removes both on uninstall.
+ */
+export function chocolatey({ version, sums, repo = "zuvosign/zuvosign-node" }) {
+  const exe = `zuvosign-${version}-win-x64.exe`;
+  const url = `https://github.com/${repo}/releases/download/v${version}/${exe}`;
+  const sha = need(sums, exe);
+  const nuspec = `<?xml version="1.0" encoding="utf-8"?>
+<!-- Created by scripts/packages.mjs of the zuvosign SDK. Do not edit by hand. -->
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>zuvosign</id>
+    <version>${xml(version)}</version>
+    <title>ZuvoSign CLI</title>
+    <authors>ZuvoSign</authors>
+    <owners>zuvosign</owners>
+    <projectUrl>https://zuvosign.com/developers</projectUrl>
+    <iconUrl>https://zuvosign.com/brand/zuvosign-icon-512.png</iconUrl>
+    <licenseUrl>https://github.com/${xml(repo)}/blob/v${xml(version)}/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectSourceUrl>https://github.com/${xml(repo)}</projectSourceUrl>
+    <packageSourceUrl>https://github.com/${xml(repo)}/blob/v${xml(version)}/scripts/packages.mjs</packageSourceUrl>
+    <docsUrl>https://zuvosign.com/developers/docs</docsUrl>
+    <bugTrackerUrl>https://github.com/${xml(repo)}/issues</bugTrackerUrl>
+    <tags>zuvosign cli e-signature esignature electronic-signature pdf signature</tags>
+    <summary>${xml(DESC_SHORT)}.</summary>
+    <description>${xml(`The zuvosign command sends PDF files for signature, shows where a request stands, lists your requests, downloads signed files and verifies signed PDFs, through the ZuvoSign API.
+
+It reads your API key from the ZUVOSIGN_API_KEY environment variable, never from a flag. ZuvoSign is an online service: you need a ZuvoSign account and an API key (a test key is free with any account and never emails anyone). The program itself is free and MIT licensed.
+
+Run \`zuvosign --help\` after installing.`)}</description>
+    <releaseNotes>https://github.com/${xml(repo)}/releases/tag/v${xml(version)}</releaseNotes>
+    <copyright>Copyright (c) 2026 ZuvoSign</copyright>
+  </metadata>
+  <files>
+    <file src="tools\\**" target="tools" />
+  </files>
+</package>
+`;
+  const install = `# Created by scripts/packages.mjs of the zuvosign SDK. Do not edit by hand.
+$ErrorActionPreference = 'Stop'
+$toolsDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
+
+$packageArgs = @{
+  PackageName    = $env:ChocolateyPackageName
+  FileFullPath   = Join-Path $toolsDir 'zuvosign.exe'
+  Url64bit       = '${url}'
+  Checksum64     = '${sha}'
+  ChecksumType64 = 'sha256'
+}
+
+Get-ChocolateyWebFile @packageArgs
+`;
+  return { "zuvosign/zuvosign.nuspec": nuspec, "zuvosign/tools/chocolateyInstall.ps1": install };
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const a = process.argv.slice(2);
   const get = (k) => {
@@ -144,7 +206,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const sums = readSums(fs.readFileSync(get("sums") ?? "SHA256SUMS", "utf8"));
   const out = path.resolve(get("out") ?? "packages");
   const repo = get("repo") ?? "zuvosign/zuvosign-node";
-  const files = { "Formula/zuvosign.rb": formula({ version, sums, repo }), ...Object.fromEntries(Object.entries(winget({ version, sums, date: get("date"), repo })).map(([k, v]) => [`winget/${k}`, v])) };
+  const files = {
+    "Formula/zuvosign.rb": formula({ version, sums, repo }),
+    ...Object.fromEntries(Object.entries(winget({ version, sums, date: get("date"), repo })).map(([k, v]) => [`winget/${k}`, v])),
+    ...Object.fromEntries(Object.entries(chocolatey({ version, sums, repo })).map(([k, v]) => [`chocolatey/${k}`, v])),
+  };
   for (const [rel, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(out, rel)), { recursive: true });
     fs.writeFileSync(path.join(out, rel), text);

@@ -88,6 +88,10 @@ export class Envelopes extends Resource {
   async setFields(id: string, body: T.PutEnvelopesByIdFieldsBody, opts?: RequestOptions): Promise<T.PutEnvelopesByIdFieldsResult> {
     return this.call({ method: "PUT", path: `/v1/envelopes/${enc(id, "The envelope id")}/fields`, json: body }, opts);
   }
+  /** Put labels on an envelope ({ add: [...] }) or take them off ({ remove: [...] }). Turned on per account. */
+  async setLabels(id: string, body: T.PostEnvelopesByIdLabelsBody, opts?: RequestOptions): Promise<T.PostEnvelopesByIdLabelsResult> {
+    return this.call({ method: "POST", path: `/v1/envelopes/${enc(id, "The envelope id")}/labels`, json: body }, opts);
+  }
   /** Turn a document's own PDF form fields into fields for one person. */
   async useFormFields(id: string, index: number, body: T.PostEnvelopesByIdDocumentsByIndexUseFormFieldsBody, opts?: RequestOptions): Promise<T.PostEnvelopesByIdDocumentsByIndexUseFormFieldsResult> {
     return this.call({ method: "POST", path: `/v1/envelopes/${enc(id, "The envelope id")}/documents/${idx(index)}/use-form-fields`, json: body }, opts);
@@ -271,6 +275,23 @@ export class Contacts extends Resource {
   }
 }
 
+/** Labels for your envelopes, private to your account or team (at most 100). Turned on per account. */
+export class Labels extends Resource {
+  async list(opts?: RequestOptions): Promise<T.GetLabelsResult> {
+    return this.call({ method: "GET", path: "/v1/labels" }, opts);
+  }
+  async create(body: T.PostLabelsBody, opts?: RequestOptions): Promise<T.PostLabelsResult> {
+    return this.call({ method: "POST", path: "/v1/labels", json: body }, opts);
+  }
+  async update(id: string, body: T.PatchLabelsByIdBody, opts?: RequestOptions): Promise<T.PatchLabelsByIdResult> {
+    return this.call({ method: "PATCH", path: `/v1/labels/${enc(id, "The label id")}`, json: body }, opts);
+  }
+  /** Delete a label: it comes off every envelope; no envelope is deleted. */
+  async delete(id: string, opts?: RequestOptions): Promise<T.DeleteLabelsByIdResult> {
+    return this.call({ method: "DELETE", path: `/v1/labels/${enc(id, "The label id")}` }, opts);
+  }
+}
+
 export class Brand extends Resource {
   async get(opts?: RequestOptions): Promise<T.GetBrandResult> {
     return this.call({ method: "GET", path: "/v1/brand" }, opts);
@@ -295,6 +316,7 @@ export class ZuvoSign {
   readonly team: Team;
   readonly contacts: Contacts;
   readonly brand: Brand;
+  readonly labels: Labels;
   private readonly http: Http;
 
   constructor(options: ClientOptions = {}) {
@@ -309,6 +331,7 @@ export class ZuvoSign {
     this.team = new Team(this.http);
     this.contacts = new Contacts(this.http);
     this.brand = new Brand(this.http);
+    this.labels = new Labels(this.http);
   }
 
   /** test or live, from the key. */

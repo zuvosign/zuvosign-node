@@ -14,7 +14,7 @@ export type Error = {
 };
 
 /** The codes of the API's own checks. The website's services may add codes of their own: switch on error.type first. */
-export type ErrorCode = "parameter_invalid" | "invalid_json" | "invalid_multipart" | "invalid_version" | "invalid_cursor" | "invalid_input" | "request_aborted" | "idempotency_key_invalid" | "no_file" | "no_document" | "no_signer" | "no_room" | "send_and_send_at" | "auto_fields_off" | "auto_fields_and_fields" | "text_tags_off" | "field_recipient" | "field_position" | "witness_for" | "bulk_person_missing" | "test_mode_only" | "not_in_test_mode" | "not_embedded" | "no_embed_origins" | "origin_not_listed" | "webhook_url_refused" | "activity_feed_off" | "missing_api_key" | "invalid_api_key" | "api_key_revoked" | "api_key_expired" | "invalid_access_token" | "balance_empty" | "missing_scope" | "ip_not_allowed" | "network_not_allowed" | "role_without_api" | "no_right" | "account_suspended" | "application_suspended" | "live_not_open" | "plan_ended" | "monthly_document_limit" | "embedded_not_in_plan" | "webhook_endpoint_limit" | "not_for_connected_apps" | "cors_refused" | "resource_missing" | "route_not_found" | "idempotency_key_in_use" | "idempotency_key_reused" | "nobody_to_remind" | "not_open" | "not_their_turn" | "held" | "endpoint_off" | "file_too_large" | "body_too_large" | "too_many_rows" | "unsupported_content_type" | "anchor_not_found" | "text_tag_invalid" | "pdf_unreadable" | "rate_limited" | "too_many_failed_keys" | "too_many_concurrent" | "envelope_polled_too_often" | "server_error" | "sending_paused" | "webhooks_paused" | "webhooks_unavailable" | "embedded_unavailable";
+export type ErrorCode = "parameter_invalid" | "invalid_json" | "invalid_multipart" | "invalid_version" | "invalid_cursor" | "invalid_input" | "request_aborted" | "idempotency_key_invalid" | "no_file" | "no_document" | "no_signer" | "no_room" | "send_and_send_at" | "signed_file_with_signers" | "auto_fields_off" | "auto_fields_and_fields" | "text_tags_off" | "sender_notices_off" | "field_recipient" | "field_position" | "witness_for" | "bulk_person_missing" | "test_mode_only" | "not_in_test_mode" | "not_embedded" | "no_embed_origins" | "origin_not_listed" | "webhook_url_refused" | "activity_feed_off" | "missing_api_key" | "invalid_api_key" | "api_key_revoked" | "api_key_expired" | "invalid_access_token" | "balance_empty" | "missing_scope" | "ip_not_allowed" | "network_not_allowed" | "role_without_api" | "no_right" | "account_suspended" | "application_suspended" | "live_not_open" | "plan_ended" | "monthly_document_limit" | "embedded_not_in_plan" | "webhook_endpoint_limit" | "not_for_connected_apps" | "cors_refused" | "resource_missing" | "route_not_found" | "idempotency_key_in_use" | "idempotency_key_reused" | "nobody_to_remind" | "not_open" | "not_their_turn" | "held" | "endpoint_off" | "file_too_large" | "body_too_large" | "too_many_rows" | "unsupported_content_type" | "anchor_not_found" | "text_tag_invalid" | "pdf_unreadable" | "rate_limited" | "too_many_failed_keys" | "too_many_concurrent" | "envelope_polled_too_often" | "server_error" | "sending_paused" | "webhooks_paused" | "webhooks_unavailable" | "embedded_unavailable" | "organiser_off" | "label_exists" | "label_limit" | "label_name" | "label_color" | "label_not_yours";
 
 export type Envelope = {
   id: string;
@@ -28,6 +28,12 @@ export type Envelope = {
   sequential: boolean;
   expires_in_days: number;
   reminder_days: Array<number>;
+  /** Present once sender notices are open. null: the account's choice. */
+  notify?: "each" | "done" | "never" | null;
+  /** Present once sender notices are open. null: the account's choice. */
+  expiry_warning_days?: number | null;
+  /** Present once sender notices are open. null: the account's choice. */
+  reminder_hour?: number | null;
   created_at: string;
   sent_at: string | null;
   expires_at: string | null;
@@ -45,7 +51,11 @@ export type Envelope = {
     sha256: string;
     signed_sha256: string | null;
     signed_available: boolean;
+    /** The number on the certificate of completion (ZV-E-...), once finished. */
+    certificate_number: string | null;
   }>;
+  /** true: the envelope was sent with sender_copy false, so the signed file went only to the people who signed (signed_available stays false for you). */
+  signed_with_signers: boolean;
   recipients: Array<Recipient>;
   fields: Array<{
     id: string;
@@ -61,6 +71,12 @@ export type Envelope = {
     label: string | null;
     filled: boolean;
   }>;
+  /** The envelope's labels, private to your account or team. Present while labels are turned on for your account. */
+  labels?: Array<{
+    id: string;
+    name: string;
+    color: string;
+  }>;
 };
 
 export type Recipient = {
@@ -71,7 +87,7 @@ export type Recipient = {
   role: "signer" | "approver" | "witness" | "cc";
   order: number;
   status: "waiting" | "sent" | "viewed" | "signed" | "declined" | "reassigned";
-  delivery: "email" | "embedded";
+  delivery: "email" | "embedded" | "in_person";
   language: string | null;
   is_turn: boolean;
   sent_at: string | null;
@@ -183,6 +199,12 @@ export type PostEnvelopesBody = {
   external_id?: string;
   /** Up to 20 keys of your own (letters, digits, dot, dash, underscore; 40 characters), each with a text value of up to 500 characters. Returned as given; never shown to signers. */
   metadata?: Record<string, string>;
+  /** When the account is emailed about this envelope: each (every signature), done (only when everyone is done) or never. A decline and an expiry always email. null: the account's choice. Webhook events are not changed by it. */
+  notify?: "each" | "done" | "never" | null;
+  /** Days before the envelope expires that the account is warned by email, once (0: no warning). null: the account's choice (3 by default). */
+  expiry_warning_days?: number | null;
+  /** The local hour (7 to 20) automatic reminders go at, in the signer's time zone when known, else the account's. Never between 21:00 and 07:00. null: the account's choice (9 by default). */
+  reminder_hour?: number | null;
   /** With application/json. With multipart/form-data, send the files as file parts instead. */
   documents?: Array<{
     /** The file's name, with its extension (.pdf, or another type the website accepts). */
@@ -204,6 +226,14 @@ export type PostEnvelopesBody = {
     access_code?: string;
     /** Pro: the person proves their address with a 6-digit code we email them. */
     email_code?: boolean;
+    /** The person's mobile number with its country code, like +12025550123. Open while texts are open for your account (Pro); until then refused. */
+    phone?: string;
+    /** The person proves it is them with a 6-digit code we text to phone. Open while texts are open for your account. */
+    sms_code?: boolean;
+    /** The signing link is also sent by text to phone. Open while texts are open for your account. */
+    sms_link?: boolean;
+    /** Required with sms_code or sms_link: you confirm the person agreed to get texts about this document. */
+    sms_consent?: boolean;
     /** For a witness: the index (from 0) of the signer in this list they witness. */
     witness_for?: number;
     /** embedded: never emailed; you show the signing page inside your own site (needs the embedded scope and embedded signing in your plan). */
@@ -259,6 +289,8 @@ export type PostEnvelopesBody = {
   send_at?: string;
   /** The time zone you picked, shown back to you ("Europe/Berlin"). The time itself is send_at. */
   send_zone?: string;
+  /** false: the signed file goes only to the people who signed; this API and your website then answer that it is with the signers, while the state, the dates and the certificate number stay readable. You always keep the file you uploaded. Default: your application's choice (a copy for you). */
+  sender_copy?: boolean;
 };
 
 /** Answer of POST /v1/envelopes: The envelope. */
@@ -272,6 +304,18 @@ export type GetEnvelopesQuery = {
   external_id?: string;
   created_after?: string;
   created_before?: string;
+  /** Only envelopes with this label (lbl_...), or "none" for envelopes without a label. Turned on per account. */
+  label?: string;
+  /** Sent at or after this time. Turned on per account. */
+  sent_after?: string;
+  /** Sent before this time. Turned on per account. */
+  sent_before?: string;
+  /** Completed at or after this time. Turned on per account. */
+  completed_after?: string;
+  /** Completed before this time. Turned on per account. */
+  completed_before?: string;
+  /** A recipient's name or email address, or part of it. Turned on per account. */
+  person?: string;
 };
 
 /** Answer of GET /v1/envelopes: A page of envelopes. */
@@ -304,6 +348,12 @@ export type PatchEnvelopesByIdBody = {
   external_id?: string;
   /** Up to 20 keys of your own (letters, digits, dot, dash, underscore; 40 characters), each with a text value of up to 500 characters. Returned as given; never shown to signers. */
   metadata?: Record<string, string>;
+  /** When the account is emailed about this envelope: each (every signature), done (only when everyone is done) or never. A decline and an expiry always email. null: the account's choice. Webhook events are not changed by it. */
+  notify?: "each" | "done" | "never" | null;
+  /** Days before the envelope expires that the account is warned by email, once (0: no warning). null: the account's choice (3 by default). */
+  expiry_warning_days?: number | null;
+  /** The local hour (7 to 20) automatic reminders go at, in the signer's time zone when known, else the account's. Never between 21:00 and 07:00. null: the account's choice (9 by default). */
+  reminder_hour?: number | null;
 };
 
 /** Answer of PATCH /v1/envelopes/{id}: The envelope. */
@@ -345,6 +395,14 @@ export type PostEnvelopesByIdRecipientsBody = {
   access_code?: string;
   /** Pro: the person proves their address with a 6-digit code we email them. */
   email_code?: boolean;
+  /** The person's mobile number with its country code, like +12025550123. Open while texts are open for your account (Pro); until then refused. */
+  phone?: string;
+  /** The person proves it is them with a 6-digit code we text to phone. Open while texts are open for your account. */
+  sms_code?: boolean;
+  /** The signing link is also sent by text to phone. Open while texts are open for your account. */
+  sms_link?: boolean;
+  /** Required with sms_code or sms_link: you confirm the person agreed to get texts about this document. */
+  sms_consent?: boolean;
   /** For a witness: the index (from 0) of the signer in this list they witness. */
   witness_for?: number;
   /** embedded: never emailed; you show the signing page inside your own site (needs the embedded scope and embedded signing in your plan). */
@@ -562,6 +620,8 @@ export type PostTemplatesByIdSendBody = {
   external_id?: string;
   /** Up to 20 keys of your own (letters, digits, dot, dash, underscore; 40 characters), each with a text value of up to 500 characters. Returned as given; never shown to signers. */
   metadata?: Record<string, string>;
+  /** false: the signed file goes only to the people who signed; this API and your website then answer that it is with the signers, while the state, the dates and the certificate number stay readable. You always keep the file you uploaded. Default: your application's choice (a copy for you). */
+  sender_copy?: boolean;
 };
 
 /** Answer of POST /v1/templates/{id}/send: The new envelope. */
@@ -870,6 +930,71 @@ export type GetBrandResult = {
   color: string | null;
 };
 
+/** Answer of GET /v1/labels: Every label of your account (or of your team, which shares them), by name. At most 100. */
+export type GetLabelsResult = {
+  object: "list";
+  data: Array<{
+    id: string;
+    object: "label";
+    name: string;
+    color: "gray" | "blue" | "green" | "yellow" | "orange" | "red" | "purple" | "pink";
+    /** Envelopes of this account that carry it. */
+    envelopes: number;
+  }>;
+  has_more: boolean;
+  next_cursor: string | null;
+};
+
+/** Body of POST /v1/labels. */
+export type PostLabelsBody = {
+  name: string;
+  color?: "gray" | "blue" | "green" | "yellow" | "orange" | "red" | "purple" | "pink";
+};
+
+/** Answer of POST /v1/labels: The new label. */
+export type PostLabelsResult = {
+  id: string;
+  object: "label";
+  name: string;
+  color: "gray" | "blue" | "green" | "yellow" | "orange" | "red" | "purple" | "pink";
+  /** Envelopes of this account that carry it. */
+  envelopes: number;
+};
+
+/** Body of PATCH /v1/labels/{id}. */
+export type PatchLabelsByIdBody = {
+  name?: string;
+  color?: "gray" | "blue" | "green" | "yellow" | "orange" | "red" | "purple" | "pink";
+};
+
+/** Answer of PATCH /v1/labels/{id}: The label. */
+export type PatchLabelsByIdResult = {
+  id: string;
+  object: "label";
+  name: string;
+  color: "gray" | "blue" | "green" | "yellow" | "orange" | "red" | "purple" | "pink";
+  /** Envelopes of this account that carry it. */
+  envelopes: number;
+};
+
+/** Answer of DELETE /v1/labels/{id}: { id, object: "label", deleted: true } */
+export type DeleteLabelsByIdResult = {
+  id: string;
+  object: "label";
+  deleted: true;
+};
+
+/** Body of POST /v1/envelopes/{id}/labels. */
+export type PostEnvelopesByIdLabelsBody = {
+  /** Label ids to put on the envelope (at most 10 labels on one envelope). */
+  add?: Array<string>;
+  /** Label ids to take off. */
+  remove?: Array<string>;
+};
+
+/** Answer of POST /v1/envelopes/{id}/labels: The envelope, with its labels. */
+export type PostEnvelopesByIdLabelsResult = Envelope;
+
 /** Every webhook event type. */
 export type WebhookEventType = "envelope.created" | "envelope.sent" | "envelope.viewed" | "envelope.signed" | "envelope.completed" | "envelope.declined" | "envelope.voided" | "envelope.expired" | "recipient.delivery_failed" | "recipient.replaced" | "template.created" | "api.usage.warning" | "api.plan.ending" | "test.ping" | "team.activity";
 
@@ -887,6 +1012,8 @@ export type EnvelopeSentEvent = Omit<Event, "type" | "data"> & { type: "envelope
   };
   recipient?: {
     id: string;
+    /** Only for a person who signs in person on the sender's device. */
+    delivery?: "in_person";
   };
 } };
 
@@ -899,6 +1026,8 @@ export type EnvelopeViewedEvent = Omit<Event, "type" | "data"> & { type: "envelo
   };
   recipient?: {
     id: string;
+    /** Only for a person who signs in person on the sender's device. */
+    delivery?: "in_person";
   };
 } };
 
@@ -911,6 +1040,8 @@ export type EnvelopeSignedEvent = Omit<Event, "type" | "data"> & { type: "envelo
   };
   recipient?: {
     id: string;
+    /** Only for a person who signs in person on the sender's device. */
+    delivery?: "in_person";
   };
 } };
 
@@ -923,6 +1054,8 @@ export type EnvelopeCompletedEvent = Omit<Event, "type" | "data"> & { type: "env
   };
   recipient?: {
     id: string;
+    /** Only for a person who signs in person on the sender's device. */
+    delivery?: "in_person";
   };
 } };
 
@@ -935,6 +1068,8 @@ export type EnvelopeDeclinedEvent = Omit<Event, "type" | "data"> & { type: "enve
   };
   recipient?: {
     id: string;
+    /** Only for a person who signs in person on the sender's device. */
+    delivery?: "in_person";
   };
 } };
 
@@ -947,6 +1082,8 @@ export type EnvelopeVoidedEvent = Omit<Event, "type" | "data"> & { type: "envelo
   };
   recipient?: {
     id: string;
+    /** Only for a person who signs in person on the sender's device. */
+    delivery?: "in_person";
   };
 } };
 
@@ -959,6 +1096,8 @@ export type EnvelopeExpiredEvent = Omit<Event, "type" | "data"> & { type: "envel
   };
   recipient?: {
     id: string;
+    /** Only for a person who signs in person on the sender's device. */
+    delivery?: "in_person";
   };
 } };
 
@@ -971,6 +1110,8 @@ export type RecipientDeliveryFailedEvent = Omit<Event, "type" | "data"> & { type
   };
   recipient?: {
     id: string;
+    /** Only for a person who signs in person on the sender's device. */
+    delivery?: "in_person";
   };
 } };
 
@@ -986,6 +1127,8 @@ export type RecipientReplacedEvent = Omit<Event, "type" | "data"> & { type: "rec
   };
   recipient?: {
     id: string;
+    /** Only for a person who signs in person on the sender's device. */
+    delivery?: "in_person";
   };
 } };
 

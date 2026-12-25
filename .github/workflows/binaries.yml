@@ -92,11 +92,12 @@ jobs:
       - name: Checksums
         working-directory: dl
         run: sha256sum zuvosign-* | sort -k2 > SHA256SUMS && cat SHA256SUMS
-      - name: The Homebrew formula and the winget manifests from these checksums
+      - name: The Homebrew formula, the winget manifests and the Chocolatey package source from these checksums
         run: |
           node scripts/packages.mjs --version "${TAG#v}" --sums dl/SHA256SUMS --date "$(date -u +%F)" --out packages
           cp packages/Formula/zuvosign.rb dl/zuvosign.rb
           (cd packages/winget && zip -qr ../../dl/winget-manifests-${TAG#v}.zip manifests)
+          (cd packages/chocolatey && zip -qr ../../dl/chocolatey-${TAG#v}.zip zuvosign)
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -114,3 +115,36 @@ jobs:
           git add Formula/zuvosign.rb
           git diff --cached --quiet || git commit -m "zuvosign ${TAG#v}"
           git push origin HEAD:main
+
+  # 23 Dec 2026: pack the Chocolatey package on Windows (Chocolatey is on GitHub's Windows images), install it from this
+  # folder (which downloads the program from this release and checks its SHA-256), run it, uninstall it, and attach
+  # the .nupkg to the release. Nothing is pushed: the owner uploads the .nupkg on community.chocolatey.org (no key
+  # is stored here; Chocolatey has no keyless publishing).
+  chocolatey:
+    needs: release
+    runs-on: windows-2025
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Get the package source from the release
+        shell: bash
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "chocolatey-${TAG#v}.zip"
+          unzip -q "chocolatey-${TAG#v}.zip" -d choco
+      - name: Pack, install, run, uninstall
+        shell: pwsh
+        run: |
+          $v = $env:TAG.TrimStart('v')
+          Set-Location choco/zuvosign
+          choco pack zuvosign.nuspec --outputdirectory ..
+          choco install zuvosign --source .. --version $v -y --no-progress
+          $out = & zuvosign --version
+          if ($out -ne $v) { throw "zuvosign --version gave $out" }
+          choco uninstall zuvosign -y --no-progress
+      - name: Attach the package to the release
+        shell: bash
+        run: gh release upload "$TAG" choco/zuvosign.*.nupkg --clobber --repo "$GITHUB_REPOSITORY"

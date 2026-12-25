@@ -13,7 +13,8 @@ Node 18.17 or newer. ESM and CommonJS both work.
 ## First request
 
 Make a test key in ZuvoSign under **Developers** (it starts with `zs_test_`; test mode is free with any account and
-never emails anyone), and put it in the environment:
+never emails anyone). Give it the Download files permission too if you want to get the signed PDF. Put it in the
+environment:
 
 ```bash
 export ZUVOSIGN_API_KEY="zs_test_..."

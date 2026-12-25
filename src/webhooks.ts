@@ -50,7 +50,7 @@ export function verifyWebhook(payload: string | Uint8Array, signature: string | 
 }
 
 /** Makes a ZuvoSign-Signature value, for your own tests. */
-export function signWebhook(payload: string, secret: string, timestampSeconds = Math.floor(Date.now() / 1000)): string {
+export function signWebhook(payload: string, secret: string, timestampSeconds: number = Math.floor(Date.now() / 1000)): string {
   return `t=${timestampSeconds},v1=${createHmac("sha256", secret).update(`${timestampSeconds}.${payload}`).digest("hex")}`;
 }
 

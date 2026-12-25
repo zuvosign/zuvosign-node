@@ -110,7 +110,7 @@ for (const [type, w] of Object.entries(doc.webhooks ?? {})) {
 types += `/** Any webhook event, narrowed by its type. */\nexport type WebhookEvent = ${events.map((e) => `${pascal(e)}Event`).join(" | ")};\n`;
 
 let opsTs = `// ${NOTE}\n\nexport interface Operation {\n  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";\n  path: string;\n  multipart: boolean;\n  scopes: readonly string[];\n}\n\n`;
-opsTs += `export const OPERATIONS = {\n${ops.map((o) => `${jsdoc(o.summary, "  ")}  ${o.id}: { method: "${o.method}", path: "${o.path}", multipart: ${o.multipart}, scopes: ${JSON.stringify(o.scopes)} },`).join("\n")}\n} as const satisfies Record<string, Operation>;\n\n`;
+opsTs += `export const OPERATIONS = {\n${ops.map((o) => `${jsdoc(o.summary, "  ")}  ${o.id}: { method: "${o.method}", path: "${o.path}", multipart: ${o.multipart}, scopes: ${JSON.stringify(o.scopes)} },`).join("\n")}\n} as const;\n\n// Checked here, not on the declaration, so the declaration needs no inference (JSR's "no slow types").\nOPERATIONS satisfies Record<string, Operation>;\n\n`;
 opsTs += `export type OperationId = keyof typeof OPERATIONS;\n\nexport const API_VERSION = ${JSON.stringify(doc.info.version)};\nexport const ERROR_CODES = ${JSON.stringify(doc["x-error-codes"].map((c) => c.code))} as const;\nexport const WEBHOOK_EVENT_TYPES = ${JSON.stringify(events)} as const;\n`;
 
 outputs.set(path.join(SDK, "src/generated/types.ts"), types);

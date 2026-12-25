@@ -1,5 +1,9 @@
 # Changes
 
+## Not released yet
+
+* `labels.list`, `labels.create`, `labels.update`, `labels.delete` and `envelopes.setLabels`, and the list filters `label`, `sent_after`, `sent_before`, `completed_after`, `completed_before` and `person`. Labels are turned on per account; until then these answer 404 (the routes) or 400 with the code `organiser_off` (the filters).
+
 ## 0.2.0 (23 Dec 2026)
 
 The first version of `@zuvosign/sdk`:

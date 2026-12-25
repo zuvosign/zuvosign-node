@@ -228,6 +228,8 @@ test("every method reaches the route the OpenAPI document names", async () => {
     () => z.verify(PDF), () => z.events.list(), () => z.webhookEndpoints.create({ url: "https://hooks.example.com", events: ["*"] }), () => z.webhookEndpoints.list(), () => z.webhookEndpoints.get(W),
     () => z.webhookEndpoints.update(W, { enabled: false }), () => z.webhookEndpoints.delete(W), () => z.webhookEndpoints.rollSecret(W), () => z.webhookEndpoints.test(W), () => z.webhookEndpoints.deliveries(W), () => z.webhookEndpoints.resendDelivery(D),
     () => z.testMode.mail(), () => z.testMode.clock({ hours: 72 }), () => z.testMode.deleteData(), () => z.usage.get(), () => z.team.get(), () => z.team.activity(), () => z.contacts.list(), () => z.contacts.create({ name: "A", email: "a@example.com" }), () => z.contacts.delete("c1"), () => z.brand.get(),
+    // Documents organiser (23 Dec 2026): labels.
+    () => z.labels.list(), () => z.labels.create({ name: "Leases" }), () => z.labels.update("lbl_" + "f".repeat(32), { color: "green" }), () => z.labels.delete("lbl_" + "f".repeat(32)), () => z.envelopes.setLabels(E, { add: ["lbl_" + "f".repeat(32)] }),
   ];
   const seen = new Set();
   for (const c of calls) {

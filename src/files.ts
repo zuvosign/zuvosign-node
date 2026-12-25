@@ -1,7 +1,7 @@
 import { ConfigurationError } from "./errors.js";
 
 /** The API takes files up to 50 MB each, at most 10 in one call. */
-export const MAX_FILE_BYTES = 50 * 1024 * 1024;
+export const MAX_FILE_BYTES: number = 50 * 1024 * 1024;
 export const MAX_FILES = 10;
 
 /**

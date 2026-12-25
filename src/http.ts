@@ -3,7 +3,7 @@ import { VERSION } from "./version.js";
 
 export const DEFAULT_BASE_URL = "https://api.zuvosign.com";
 /** Statuses worth another try. Nothing else is tried again. */
-export const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
+export const RETRY_STATUS: ReadonlySet<number> = new Set([429, 500, 502, 503, 504]);
 export const BACKOFF_START_MS = 500;
 export const BACKOFF_CAP_MS = 30_000;
 /** A Retry-After longer than this is not slept: the error goes to the caller with retryAfter set. */
@@ -70,7 +70,7 @@ export function checkBaseUrl(raw: string | undefined): string {
 }
 
 /** Seconds, or an HTTP date, to milliseconds. */
-export function parseRetryAfter(value: string | null, now = Date.now()): number | null {
+export function parseRetryAfter(value: string | null, now: number = Date.now()): number | null {
   if (!value) return null;
   const v = value.trim();
   if (/^\d+(\.\d+)?$/.test(v)) return Math.round(Number(v) * 1000);

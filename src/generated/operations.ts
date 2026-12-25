@@ -47,7 +47,7 @@ export const OPERATIONS = {
   /** The envelope's trail, oldest first */
   getEnvelopesByIdEvents: { method: "GET", path: "/v1/envelopes/{id}/events", multipart: false, scopes: ["read"] },
   /** Download the original, the signed file, the audit trail, or all of them as a zip */
-  getEnvelopesByIdDownload: { method: "GET", path: "/v1/envelopes/{id}/download", multipart: false, scopes: ["read"] },
+  getEnvelopesByIdDownload: { method: "GET", path: "/v1/envelopes/{id}/download", multipart: false, scopes: ["files"] },
   /** A one-time URL (5 minutes) that shows one embedded person the signing page inside your own site */
   postEnvelopesByIdRecipientsByRecipientIdEmbeddedSigning: { method: "POST", path: "/v1/envelopes/{id}/recipients/{recipient_id}/embedded-signing", multipart: false, scopes: ["embedded"] },
   /** List templates (yours and your team's) */
@@ -104,10 +104,23 @@ export const OPERATIONS = {
   deleteContactsById: { method: "DELETE", path: "/v1/contacts/{id}", multipart: false, scopes: ["write"] },
   /** Your team's brand as signers see it (Pro) */
   getBrand: { method: "GET", path: "/v1/brand", multipart: false, scopes: ["read"] },
-} as const satisfies Record<string, Operation>;
+  /** List your labels */
+  getLabels: { method: "GET", path: "/v1/labels", multipart: false, scopes: ["read"] },
+  /** Make a label */
+  postLabels: { method: "POST", path: "/v1/labels", multipart: false, scopes: ["write"] },
+  /** Rename or recolour a label */
+  patchLabelsById: { method: "PATCH", path: "/v1/labels/{id}", multipart: false, scopes: ["write"] },
+  /** Delete a label (it comes off every envelope; no envelope is deleted) */
+  deleteLabelsById: { method: "DELETE", path: "/v1/labels/{id}", multipart: false, scopes: ["write"] },
+  /** Put labels on an envelope or take them off */
+  postEnvelopesByIdLabels: { method: "POST", path: "/v1/envelopes/{id}/labels", multipart: false, scopes: ["write"] },
+} as const;
+
+// Checked here, not on the declaration, so the declaration needs no inference (JSR's "no slow types").
+OPERATIONS satisfies Record<string, Operation>;
 
 export type OperationId = keyof typeof OPERATIONS;
 
 export const API_VERSION = "2026-12-17";
-export const ERROR_CODES = ["parameter_invalid","invalid_json","invalid_multipart","invalid_version","invalid_cursor","invalid_input","request_aborted","idempotency_key_invalid","no_file","no_document","no_signer","no_room","send_and_send_at","auto_fields_off","auto_fields_and_fields","text_tags_off","field_recipient","field_position","witness_for","bulk_person_missing","test_mode_only","not_in_test_mode","not_embedded","no_embed_origins","origin_not_listed","webhook_url_refused","activity_feed_off","missing_api_key","invalid_api_key","api_key_revoked","api_key_expired","invalid_access_token","balance_empty","missing_scope","ip_not_allowed","network_not_allowed","role_without_api","no_right","account_suspended","application_suspended","live_not_open","plan_ended","monthly_document_limit","embedded_not_in_plan","webhook_endpoint_limit","not_for_connected_apps","cors_refused","resource_missing","route_not_found","idempotency_key_in_use","idempotency_key_reused","nobody_to_remind","not_open","not_their_turn","held","endpoint_off","file_too_large","body_too_large","too_many_rows","unsupported_content_type","anchor_not_found","text_tag_invalid","pdf_unreadable","rate_limited","too_many_failed_keys","too_many_concurrent","envelope_polled_too_often","server_error","sending_paused","webhooks_paused","webhooks_unavailable","embedded_unavailable"] as const;
+export const ERROR_CODES = ["parameter_invalid","invalid_json","invalid_multipart","invalid_version","invalid_cursor","invalid_input","request_aborted","idempotency_key_invalid","no_file","no_document","no_signer","no_room","send_and_send_at","signed_file_with_signers","auto_fields_off","auto_fields_and_fields","text_tags_off","sender_notices_off","field_recipient","field_position","witness_for","bulk_person_missing","test_mode_only","not_in_test_mode","not_embedded","no_embed_origins","origin_not_listed","webhook_url_refused","activity_feed_off","missing_api_key","invalid_api_key","api_key_revoked","api_key_expired","invalid_access_token","balance_empty","missing_scope","ip_not_allowed","network_not_allowed","role_without_api","no_right","account_suspended","application_suspended","live_not_open","plan_ended","monthly_document_limit","embedded_not_in_plan","webhook_endpoint_limit","not_for_connected_apps","cors_refused","resource_missing","route_not_found","idempotency_key_in_use","idempotency_key_reused","nobody_to_remind","not_open","not_their_turn","held","endpoint_off","file_too_large","body_too_large","too_many_rows","unsupported_content_type","anchor_not_found","text_tag_invalid","pdf_unreadable","rate_limited","too_many_failed_keys","too_many_concurrent","envelope_polled_too_often","server_error","sending_paused","webhooks_paused","webhooks_unavailable","embedded_unavailable","organiser_off","label_exists","label_limit","label_name","label_color","label_not_yours"] as const;
 export const WEBHOOK_EVENT_TYPES = ["envelope.created","envelope.sent","envelope.viewed","envelope.signed","envelope.completed","envelope.declined","envelope.voided","envelope.expired","recipient.delivery_failed","recipient.replaced","template.created","api.usage.warning","api.plan.ending","test.ping","team.activity"] as const;

@@ -1,5 +1,5 @@
 export { ZuvoSign, paginate, EVENTS_FEED_OFF, type Page, type CreateEnvelopeParams } from "./client.js";
-export { Envelopes, Recipients, Templates, Events, WebhookEndpoints, TestMode, Usage, Team, Contacts, Brand } from "./client.js";
+export { Envelopes, Recipients, Templates, Events, WebhookEndpoints, TestMode, Usage, Team, Contacts, Brand, Labels } from "./client.js";
 export type { ClientOptions, RequestOptions, RawResponse, Fetch } from "./http.js";
 export { DEFAULT_BASE_URL, parseRetryAfter } from "./http.js";
 export { type FileInput, MAX_FILE_BYTES, MAX_FILES } from "./files.js";
