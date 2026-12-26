@@ -1,13 +1,9 @@
 name: chocolatey
 
-# Makes the Chocolatey package of a release again, by hand: the same job as in binaries.yml.
+# Makes the Chocolatey package of a release again: push a branch chocolatey/<tag>, for example chocolatey/v0.2.0.
 on:
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: The release tag, for example v0.2.0
-        required: true
-        type: string
+  push:
+    branches: ["chocolatey/v*"]
 
 permissions:
   contents: read
@@ -19,9 +15,11 @@ jobs:
     permissions:
       contents: write
     env:
-      TAG: ${{ inputs.tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - name: The release tag
+        shell: bash
+        run: echo "TAG=${GITHUB_REF_NAME#chocolatey/}" >> "$GITHUB_ENV"
       - name: Get the package source from the release
         shell: bash
         run: |
