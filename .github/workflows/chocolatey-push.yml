@@ -1,0 +1,30 @@
+name: chocolatey push
+
+# Sends the Chocolatey package of a release to community.chocolatey.org: push a branch chocolatey-push/<tag>, for
+# example chocolatey-push/v0.2.0. Needs the secret CHOCOLATEY_API_KEY. The package itself is made and tried by
+# chocolatey.yml and attached to the release.
+on:
+  push:
+    branches: ["chocolatey-push/v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+    steps:
+      - name: Get the package from the release and send it
+        shell: pwsh
+        run: |
+          if (-not $env:CHOCOLATEY_API_KEY) { throw 'The secret CHOCOLATEY_API_KEY is not set.' }
+          $tag = $env:GITHUB_REF_NAME -replace '^chocolatey-push/', ''
+          $file = "zuvosign.$($tag.TrimStart('v')).nupkg"
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern $file
+          if ($LASTEXITCODE -ne 0) { throw "No $file on the release $tag" }
+          choco push $file --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY
+          if ($LASTEXITCODE -ne 0) { throw 'choco push failed' }
