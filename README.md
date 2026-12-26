@@ -4,6 +4,9 @@ The official client for the [ZuvoSign API](https://zuvosign.com/developers): sen
 them with webhooks, download the signed files and check signed PDFs. Typed from the API's own OpenAPI document,
 with no runtime dependencies.
 
+ZuvoSign gives solo businesses and freelancers free unlimited eSign (fair use applies), and gives developers an
+eSignature API. Signers need no account.
+
 ```bash
 npm install @zuvosign/sdk
 ```
