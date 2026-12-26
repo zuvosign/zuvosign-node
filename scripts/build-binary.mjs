@@ -22,6 +22,16 @@ import zlib from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+/** zlib.crc32 came with Node 20.15; older versions get the same sum from here. */
+const crc32 = zlib.crc32 ?? ((data) => {
+  let c = ~0;
+  for (const byte of data) {
+    c ^= byte;
+    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+  }
+  return ~c >>> 0;
+});
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const TARGETS = ["linux-x64", "linux-arm64", "darwin-x64", "darwin-arm64", "win-x64"];
 const FUSE = "NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2";
@@ -84,7 +94,7 @@ export function zip(entries) {
   for (const { name, data } of entries) {
     const n = Buffer.from(name, "utf8");
     const packed = zlib.deflateRawSync(data, { level: 9 });
-    const crc = zlib.crc32(data);
+    const crc = crc32(data);
     const head = Buffer.alloc(30);
     head.writeUInt32LE(0x04034b50, 0);
     head.writeUInt16LE(20, 4);
