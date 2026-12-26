@@ -1,0 +1,42 @@
+name: chocolatey
+
+# Makes the Chocolatey package of a release again, by hand: the same job as in binaries.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag, for example v0.2.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  chocolatey:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Get the package source from the release
+        shell: bash
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "chocolatey-${TAG#v}.zip"
+          7z x -y -ochoco "chocolatey-${TAG#v}.zip"
+      - name: Pack, install, run, uninstall
+        shell: pwsh
+        run: |
+          $v = $env:TAG.TrimStart('v')
+          Set-Location choco/zuvosign
+          choco pack zuvosign.nuspec --outputdirectory ..
+          choco install zuvosign --source .. --version $v -y --no-progress
+          $out = & zuvosign --version
+          if ($out -ne $v) { throw "zuvosign --version gave $out" }
+          choco uninstall zuvosign -y --no-progress
+      - name: Attach the package to the release
+        shell: bash
+        run: gh release upload "$TAG" choco/zuvosign.*.nupkg --clobber --repo "$GITHUB_REPOSITORY"

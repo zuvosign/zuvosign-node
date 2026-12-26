@@ -134,7 +134,7 @@ jobs:
         shell: bash
         run: |
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "chocolatey-${TAG#v}.zip"
-          unzip -q "chocolatey-${TAG#v}.zip" -d choco
+          7z x -y -ochoco "chocolatey-${TAG#v}.zip"
       - name: Pack, install, run, uninstall
         shell: pwsh
         run: |
